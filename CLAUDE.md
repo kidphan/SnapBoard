@@ -4,9 +4,10 @@ App khay hệ thống Windows: Rust, giao diện Win32 thuần, không WebView. 
 
 ## Mục tiêu bộ nhớ, không được làm hỏng
 
-Vừa mở khoảng 1,5 MB RAM riêng, dùng một lúc rồi nằm yên 3 đến 4 MB, đang ghi chú trên màn 4K khoảng 2,5 MB (ảnh nhiều chi tiết 14 MB). Đã đo 225 lần chụp liên tiếp, không tăng dần. Đo lại bằng `scripts/kiem/do_bo_nho.py` sau mỗi thay đổi lớn. Các luật giữ được con số này:
+Vừa mở khoảng 1,5 MB RAM riêng, dùng một lúc rồi nằm yên 2,5 đến 4 MB, đang ghi chú trên màn 4K khoảng 2,5 MB (ảnh nhiều chi tiết 14 MB). Đã đo 225 lần chụp liên tiếp, không tăng dần. Đo lại bằng `scripts/kiem/do_bo_nho.py` sau mỗi thay đổi lớn. Các luật giữ được con số này:
 
 - Không giữ ảnh cả màn hình ở dạng thô. Khung hình luôn là `TileFrame` (ô 128 × 128 đã nén), PNG đọc ghi theo từng dòng.
+- Các ô nằm trong khối 1 MB (`Store`), không phải mỗi ô một lần cấp phát. Heap của Windows giữ lại hàng trăm mảnh nhỏ: đã đo 14 MB không trả sau khi đóng lớp chụp. Lỗi này chỉ lộ trên màn hình nhiều chi tiết và sau khoảng 100 lần chụp.
 - Không có bộ đệm vẽ cỡ cửa sổ. `ui::paint` vẽ từng dải nhỏ của đúng vùng cần vẽ rồi bỏ.
 - Bảng, lớp chụp, Cài đặt tạo lúc mở và huỷ lúc đóng.
 - Hộp chọn thư mục và Thùng rác của Windows kéo theo hàng chục MB thư viện, nên chạy ở tiến trình phụ (`win::run_helper`).

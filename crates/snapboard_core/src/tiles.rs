@@ -16,7 +16,40 @@ const MAX_WORKERS: u32 = 4;
 pub struct TileFrame {
     pub width: u32,
     pub height: u32,
-    tiles: Vec<Box<[u8]>>,
+    tiles: Vec<Place>,
+    store: Store,
+}
+
+/// Cho cua mot o trong `Store`.
+#[derive(Clone, Copy, Default)]
+struct Place {
+    chunk: u32,
+    start: u32,
+    len: u32,
+}
+
+/// Khoi du lon de Windows cap rieng va thu hoi ngay khi tra. Hang tram manh nho tra ve heap chung
+/// thi heap giu lai: do duoc 11 MB van nam trong app sau khi dong lop chup.
+const CHUNK: usize = 1 << 20;
+
+#[derive(Default)]
+struct Store(Vec<Vec<u8>>);
+
+impl Store {
+    fn add(&mut self, bytes: &[u8]) -> Place {
+        if self.0.last().is_none_or(|chunk| chunk.capacity() - chunk.len() < bytes.len()) {
+            self.0.push(Vec::with_capacity(CHUNK.max(bytes.len())));
+        }
+        let index = self.0.len() - 1;
+        let chunk = &mut self.0[index];
+        let start = chunk.len() as u32;
+        chunk.extend_from_slice(bytes);
+        Place { chunk: index as u32, start, len: bytes.len() as u32 }
+    }
+
+    fn get(&self, place: Place) -> &[u8] {
+        &self.0[place.chunk as usize][place.start as usize..][..place.len as usize]
+    }
 }
 
 impl TileFrame {
@@ -26,7 +59,8 @@ impl TileFrame {
         let bands = height.div_ceil(TILE);
         let cores = std::thread::available_parallelism().map_or(1, |n| n.get() as u32);
         let next = AtomicU32::new(0);
-        let done = Mutex::new(Vec::with_capacity(bands as usize));
+        let columns = width.div_ceil(TILE) as usize;
+        let done = Mutex::new((vec![Place::default(); columns * bands as usize], Store::default()));
         let work = || -> Result<()> {
             let mut buffer = vec![0u32; (width * TILE) as usize];
             loop {
@@ -37,8 +71,10 @@ impl TileFrame {
                 let rows = TILE.min(height - band * TILE);
                 let pixels = &mut buffer[..(width * rows) as usize];
                 read(band * TILE, pixels)?;
-                let tiles = pack_band(pixels, width);
-                done.lock().unwrap_or_else(|p| p.into_inner()).push((band, tiles));
+                pack_band(pixels, width, |column, packed| {
+                    let mut done = done.lock().unwrap_or_else(|p| p.into_inner());
+                    done.0[band as usize * columns + column] = done.1.add(packed);
+                });
             }
         };
         std::thread::scope(|scope| {
@@ -49,9 +85,8 @@ impl TileFrame {
             }
             result
         })?;
-        let mut done = done.into_inner().unwrap_or_else(|p| p.into_inner());
-        done.sort_unstable_by_key(|(band, _)| *band);
-        Ok(Self { width, height, tiles: done.into_iter().flat_map(|(_, tiles)| tiles).collect() })
+        let (tiles, store) = done.into_inner().unwrap_or_else(|p| p.into_inner());
+        Ok(Self { width, height, tiles, store })
     }
 
     /// Chep vung `width` x (do dai `out` / `width`) bat dau tu (x, y). Phan nam ngoai anh giu nguyen.
@@ -73,7 +108,7 @@ impl TileFrame {
                 let last = y2.min(top + size);
                 // Khong can giai nen qua dong cuoi cung dung toi.
                 let needed = ((last - top) * tile_width) as usize;
-                unpack(&self.tiles[(row * columns + column) as usize], &mut pixels[..needed]);
+                unpack(self.store.get(self.tiles[(row * columns + column) as usize]), &mut pixels[..needed]);
                 for line in y1.max(top)..last {
                     let source = ((line - top) * tile_width + from - left) as usize;
                     let target = ((line - y) * width as i32 + from - x) as usize;
@@ -85,7 +120,7 @@ impl TileFrame {
     }
 
     pub fn bytes(&self) -> usize {
-        self.tiles.iter().map(|t| t.len() + size_of::<Box<[u8]>>()).sum()
+        self.tiles.iter().map(|t| t.len as usize + size_of::<Place>()).sum()
     }
 }
 
@@ -97,7 +132,7 @@ pub struct TileWriter {
 
 impl TileWriter {
     pub fn new(width: u32, height: u32) -> Self {
-        let frame = TileFrame { width, height, tiles: Vec::new() };
+        let frame = TileFrame { width, height, tiles: Vec::new(), store: Store::default() };
         Self { frame, band: Vec::with_capacity((width * TILE.min(height)) as usize) }
     }
 
@@ -109,7 +144,8 @@ impl TileWriter {
     }
 
     fn flush(&mut self) {
-        self.frame.tiles.extend(pack_band(&self.band, self.frame.width));
+        let TileFrame { width, tiles, store, .. } = &mut self.frame;
+        pack_band(&self.band, *width, |_, packed| tiles.push(store.add(packed)));
         self.band.clear();
     }
 
@@ -123,17 +159,14 @@ impl TileWriter {
     }
 }
 
-fn pack_band(pixels: &[u32], width: u32) -> Vec<Box<[u8]>> {
+fn pack_band(pixels: &[u32], width: u32, mut add: impl FnMut(usize, &[u8])) {
     let mut packed = Vec::new();
-    (0..width)
-        .step_by(TILE as usize)
-        .map(|left| {
-            let columns = left as usize..(left + TILE).min(width) as usize;
-            packed.clear();
-            pack(pixels.chunks_exact(width as usize).flat_map(|row| &row[columns.clone()]), &mut packed);
-            packed.as_slice().into()
-        })
-        .collect()
+    for (column, left) in (0..width).step_by(TILE as usize).enumerate() {
+        let columns = left as usize..(left + TILE).min(width) as usize;
+        packed.clear();
+        pack(pixels.chunks_exact(width as usize).flat_map(|row| &row[columns.clone()]), &mut packed);
+        add(column, &packed);
+    }
 }
 
 const DIFF: u8 = 0x40;
@@ -284,7 +317,8 @@ mod tests {
         let mut writer = TileWriter::new(width, height);
         pixels.chunks(width as usize).for_each(|row| writer.push(row.iter().copied()));
         let written = writer.finish().unwrap();
-        assert!(written.tiles == frame(&pixels, width, height).tiles);
+        let content = |f: &TileFrame| f.tiles.iter().map(|&place| f.store.get(place).to_vec()).collect::<Vec<_>>();
+        assert!(content(&written) == content(&frame(&pixels, width, height)));
         assert!(TileWriter::new(5, 5).finish().is_err(), "thieu dong thi phai bao loi");
     }
 
