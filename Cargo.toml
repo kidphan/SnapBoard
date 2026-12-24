@@ -1,0 +1,18 @@
+[workspace]
+resolver = "3"
+members = ["crates/snapboard_core", "app"]
+
+# Chi toi uu phan nen anh khi dev; toi uu tat ca lam lan build dau rat cham.
+[profile.dev.package.png]
+opt-level = 3
+[profile.dev.package.fdeflate]
+opt-level = 3
+[profile.dev.package.image]
+opt-level = 3
+
+[profile.dev.package.snapboard_core]
+opt-level = 2
+
+[profile.release]
+lto = "thin"
+strip = true
