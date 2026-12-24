@@ -1,0 +1,53 @@
+body { background: var(--surface); overflow: hidden; }
+#browse, #editor { display: flex; flex-direction: column; height: 100%; border: 1px solid var(--border-strong); }
+header { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px; }
+.search { position: relative; flex: 1; display: flex; align-items: center; }
+.search span { position: absolute; left: 12px; display: flex; color: var(--muted); }
+.search input { width: 100%; height: 40px; padding: 0 12px 0 38px; border: 1px solid var(--border-strong); border-radius: 12px; outline: 0; background: var(--surface); }
+.search input:focus { border-color: var(--border-focus); box-shadow: 0 0 0 2px var(--ring-focus); }
+nav { display: flex; align-items: center; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--border-strong); height: 40px; }
+nav [role=tab] { position: relative; height: 40px; padding: 0 10px; border: 0; background: transparent; color: var(--muted); font-weight: 500; }
+nav [role=tab]:hover { color: var(--foreground); }
+nav [aria-selected=true] { color: var(--foreground); }
+nav [aria-selected=true]::after { content: ""; position: absolute; inset: auto 10px 0; height: 2px; background: var(--primary); }
+#add { margin-left: auto; height: 32px; padding: 0 8px; color: var(--primary); }
+
+#items { flex: 1; min-height: 0; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+.group { padding: 8px 8px 0; color: var(--muted); font-size: 12px; font-weight: 500; }
+.row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 7px 8px; border-radius: 12px; flex: none; }
+.row:hover { background: var(--item-hover); }
+.row[aria-selected=true] { background: var(--selected); }
+.row .tile { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex: none; border-radius: 8px; background: var(--background); color: var(--muted); overflow: hidden; }
+.row:is(:hover, [aria-selected=true]) .tile { background: var(--surface); }
+.row .tile img { width: 100%; height: 100%; object-fit: cover; }
+.row .body { flex: 1; min-width: 0; }
+.row .main { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.row .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12px; line-height: 16px; }
+.row kbd { flex: none; }
+
+#items.grid { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 8px; }
+.shot { display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 12px; min-width: 0; }
+.shot:hover { background: var(--item-hover); }
+.shot[aria-selected=true] { background: var(--selected); }
+.shot img { width: 100%; height: 112px; object-fit: contain; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--background); }
+.shot span { display: flex; justify-content: space-between; gap: 8px; padding: 0 2px; color: var(--muted); font-size: 12px; line-height: 16px; white-space: nowrap; }
+
+#empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 24px 40px; text-align: center; }
+#empty h2 { font-size: 16px; line-height: 24px; font-weight: 600; }
+#empty p { color: var(--muted); }
+footer { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 8px 12px; border-top: 1px solid var(--border-strong); }
+footer .spacer { flex: 1; }
+#actions .button { height: 36px; padding: 0 10px; }
+#actions .button.primary { margin-right: auto; padding: 0 14px; }
+#actions .button.danger { background: transparent; }
+#actions .button.danger:hover { background: var(--danger-bg); }
+
+#editor header { padding-bottom: 4px; } #editor h1 { font-size: 16px; font-weight: 600; }
+.fields { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 12px 16px; }
+.fields label { display: flex; flex-direction: column; gap: 6px; font-weight: 500; } .fields .field { font-weight: 400; }
+.fields textarea { user-select: text; }
+.error { color: var(--danger); }
+#editor footer { gap: 8px; }
+#toast { position: fixed; left: 12px; right: 12px; bottom: 64px; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 8px 6px 14px; border-radius: 12px; background: #26262b; color: #fff; box-shadow: var(--elevation); }
+#toast span { flex: 1; } #toast button { height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: #ffffff1f; color: #fff; font-weight: 500; }
+#toast button:hover { background: #ffffff33; }

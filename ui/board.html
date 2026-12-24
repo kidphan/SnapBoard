@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>SnapBoard</title>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="board.css">
+<script type="module" src="board.js"></script>
+</head>
+<body>
+<main id="browse">
+  <header>
+    <label class="search"><span data-icon="search"></span><input id="query" type="text" autocomplete="off" spellcheck="false" aria-label="Tìm" aria-controls="items"></label>
+    <button class="button ghost square" id="settings" title="Cài đặt" aria-label="Cài đặt" data-icon="settings"></button>
+  </header>
+  <nav role="tablist" aria-label="Loại nội dung">
+    <button role="tab" data-tab="clips">Clipboard</button>
+    <button role="tab" data-tab="snippets">Cụm ghim</button>
+    <button role="tab" data-tab="shots">Ảnh chụp</button>
+    <button class="button ghost" id="add" data-icon="plus" hidden>Thêm cụm</button>
+  </nav>
+  <div id="items" role="listbox" aria-label="Danh sách"></div>
+  <section id="empty" hidden><h2></h2><p></p></section>
+  <footer id="actions"></footer>
+</main>
+<form id="editor" hidden>
+  <header><button class="button ghost square" type="button" id="back" title="Quay lại" aria-label="Quay lại" data-icon="back"></button><h1></h1></header>
+  <div class="fields">
+    <label>Nội dung<textarea class="field" id="content" rows="9" spellcheck="false"></textarea></label>
+    <label>Tên cụm<input class="field" id="title" placeholder="Bỏ trống thì lấy dòng đầu của nội dung" autocomplete="off"></label>
+    <label>Nhóm<input class="field" id="group" list="groups" placeholder="Ví dụ: Báo giá" autocomplete="off"></label>
+    <datalist id="groups"></datalist>
+    <p class="error" role="alert" hidden></p>
+  </div>
+  <footer><span class="spacer"></span><button class="button" type="button" id="cancel">Huỷ</button><button class="button primary" type="submit">Lưu cụm</button></footer>
+</form>
+<div id="toast" role="status" hidden><span></span><button type="button" hidden>Hoàn tác</button></div>
+</body>
+</html>

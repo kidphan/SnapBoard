@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>SnapBoard</title>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="capture.css">
+<script type="module" src="capture.js"></script>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<p id="hint" hidden>Kéo để chọn vùng <kbd>Enter</kbd> cả màn hình <kbd>Esc</kbd> thoát</p>
+<output id="size" hidden></output>
+<textarea id="writer" rows="1" spellcheck="false" aria-label="Ghi chú" hidden></textarea>
+<div id="bar" role="toolbar" aria-label="Công cụ ghi chú" hidden>
+  <div class="set" id="tools" role="group" aria-label="Công cụ">
+    <button data-tool="arrow" data-icon="arrow" title="Mũi tên (A)" aria-label="Mũi tên"></button>
+    <button data-tool="box" data-icon="box" title="Khung (R)" aria-label="Khung"></button>
+    <button data-tool="text" data-icon="letter" title="Chữ (T)" aria-label="Chữ"></button>
+    <button data-tool="step" data-icon="step" title="Số bước (N)" aria-label="Số bước"></button>
+    <button data-tool="blur" data-icon="blur" title="Che mờ (B)" aria-label="Che mờ"></button>
+    <button data-tool="select" data-icon="select" title="Chọn và dời (V)" aria-label="Chọn và dời"></button>
+  </div>
+  <div class="set" id="colors" role="group" aria-label="Màu"></div>
+  <div class="set" id="sizes" role="group" aria-label="Cỡ nét">
+    <button data-size="1" title="Nét nhỏ" aria-label="Nét nhỏ"><i></i></button>
+    <button data-size="2" title="Nét vừa" aria-label="Nét vừa"><i></i></button>
+    <button data-size="3" title="Nét lớn" aria-label="Nét lớn"><i></i></button>
+  </div>
+  <div class="set">
+    <button id="undo" data-icon="undo" title="Hoàn tác (Ctrl+Z)" aria-label="Hoàn tác"></button>
+    <button id="redo" data-icon="redo" title="Làm lại (Ctrl+Y)" aria-label="Làm lại"></button>
+  </div>
+  <span id="saved" role="status"></span>
+  <button class="button" id="close" title="Đóng (Esc)">Đóng</button>
+  <button class="button primary" id="copy" title="Copy rồi đóng (Enter)" data-icon="copy">Copy</button>
+</div>
+</body>
+</html>

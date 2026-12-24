@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Cài đặt SnapBoard</title>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="settings.css">
+<script type="module" src="settings.js"></script>
+</head>
+<body>
+<main>
+  <header><img src="assets/logo.svg" alt="" width="32" height="32"><h1>SnapBoard</h1><span id="state" role="status"></span></header>
+
+  <section>
+    <h2>Phím tắt</h2>
+    <div class="line"><div><h3>Chụp vùng</h3></div><button class="button keys" data-hotkey="hotkey_region"></button></div>
+    <div class="line"><div><h3>Chụp cả màn hình</h3></div><button class="button keys" data-hotkey="hotkey_screen"></button></div>
+    <div class="line"><div><h3>Mở bảng chọn nhanh</h3></div><button class="button keys" data-hotkey="hotkey_board"></button></div>
+    <div id="blocked" class="notice" hidden>
+      <p></p>
+      <div><button class="button" id="windows-keys">Mở cài đặt bàn phím</button><button class="button" id="retry">Thử lại</button></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Ảnh chụp</h2>
+    <div class="line"><div><h3>Nơi lưu</h3><p class="path" id="image-dir"></p></div><button class="button" id="pick-images">Đổi thư mục</button></div>
+  </section>
+
+  <section>
+    <h2>Clipboard</h2>
+    <label class="line"><div><h3>Ghi nhớ những gì đã copy</h3><p>Nội dung được trình quản lý mật khẩu đánh dấu riêng tư luôn bị bỏ qua.</p></div><input type="checkbox" role="switch" data-toggle="watch_clipboard"></label>
+    <label class="line"><div><h3>Số mục giữ lại</h3></div><select class="field" id="limit"><option>100</option><option>200</option><option>500</option><option>1000</option><option>2000</option></select></label>
+    <label class="line stack"><div><h3>Không ghi khi copy từ</h3></div><input class="field" id="ignored" placeholder="Tên ứng dụng, cách nhau bằng dấu phẩy. Ví dụ: 1Password, KeePass" autocomplete="off" spellcheck="false"></label>
+    <div class="line"><div><h3>Lịch sử clipboard</h3><p>Cụm ghim và ảnh chụp không bị ảnh hưởng.</p></div><button class="button danger" id="clear">Xoá lịch sử</button></div>
+  </section>
+
+  <section>
+    <h2>Đồng bộ Google Drive</h2>
+    <label class="line"><div><h3>Sao lưu lên Google Drive</h3><p>Gồm ảnh chụp, cụm ghim và cài đặt. Lịch sử clipboard và ảnh gốc trước khi che mờ chỉ nằm trên máy này.</p></div><input type="checkbox" role="switch" data-toggle="sync_enabled"></label>
+    <div class="line" data-sync><div><h3 id="sync-state"></h3><p id="sync-note"></p></div><button class="button" id="sync-now">Đồng bộ ngay</button></div>
+    <div class="line" data-sync><div><h3>Thư mục</h3><p class="path" id="sync-dir"></p></div><button class="button" id="pick-sync">Đổi thư mục</button></div>
+  </section>
+
+  <section>
+    <h2>Windows</h2>
+    <label class="line"><div><h3>Mở cùng Windows</h3><p>SnapBoard nằm ở khay hệ thống, không hiện cửa sổ.</p></div><input type="checkbox" role="switch" data-toggle="autostart"></label>
+  </section>
+</main>
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <h2 id="confirm-title">Xoá toàn bộ lịch sử clipboard?</h2>
+  <p>Không khôi phục lại được.</p>
+  <form method="dialog"><button class="button" value="no">Huỷ</button><button class="button danger" value="yes">Xoá lịch sử</button></form>
+</dialog>
+</body>
+</html>

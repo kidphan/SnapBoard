@@ -1,0 +1,46 @@
+/* Token dung chung cho ca ba cua so. Doi mau thuong hieu: sua bon bien --primary*. */
+:root {
+  color-scheme: light;
+  --font: "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --primary: #4f46e5; --primary-hover: #6059e9; --primary-foreground: #fff; --primary-light: #4f46e50f;
+  --background: #f4f4f6; --surface: #fff; --foreground: #2c2c2c; --muted: #6b6b70;
+  --border: #ececef; --border-strong: #dedee3; --border-focus: #a5a0f3; --ring-focus: #4f46e51a;
+  --item-hover: #f4f4f6; --selected: #eeedfd; --secondary: #e7e8ec; --button-hover: #f1f1f3;
+  --danger: #be123c; --danger-bg: #f43f5e1a; --warning: #92400e; --warning-bg: #fef3c7; --success: #047857;
+  --elevation: 0 10px 15px -3px rgb(0 0 0 / .18), 0 4px 6px -4px rgb(0 0 0 / .18);
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--background); color: var(--foreground); font: 14px/20px var(--font); user-select: none; cursor: default; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; } ul { list-style: none; }
+button, input, textarea, select { font: inherit; color: inherit; }
+svg.icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+svg.icon.solid { fill: currentColor; stroke: none; }
+/* App dung nhieu bang phim nen giu vong focus khi di chuyen bang ban phim. */
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); font-weight: 500; white-space: nowrap; transition: background 120ms; }
+.button:hover:not(:disabled) { background: var(--button-hover); }
+.button:disabled { opacity: .45; }
+.button.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+.button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+.button.ghost { border-color: transparent; background: transparent; }
+.button.ghost:hover:not(:disabled) { background: var(--button-hover); }
+.button.danger { border-color: transparent; background: var(--danger-bg); color: var(--danger); }
+.button.danger:hover:not(:disabled) { background: #f43f5e2b; }
+.button.square { width: 36px; padding: 0; }
+
+.field { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--surface); outline: 0; }
+textarea.field { height: auto; padding: 10px 12px; resize: none; line-height: 20px; }
+.field:focus { border-color: var(--border-focus); box-shadow: 0 0 0 2px var(--ring-focus); }
+.field::placeholder { color: var(--muted); }
+kbd { display: inline-block; min-width: 20px; padding: 0 5px; border: 1px solid var(--border-strong); border-radius: 5px; background: var(--surface); color: var(--muted); font: 500 12px/18px var(--font); text-align: center; }
+
+/* Thanh cuon tu an, van giu 4px nen noi dung khong bi day ngang. */
+* { --scrollbar-thumb: transparent; }
+*:hover { --scrollbar-thumb: color-mix(in srgb, var(--foreground) 22%, transparent); }
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 9999px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
