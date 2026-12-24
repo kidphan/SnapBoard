@@ -1,6 +1,0 @@
-{
-  "identifier": "main",
-  "description": "Quyen cho ba cua so cua SnapBoard",
-  "windows": ["capture", "board", "settings"],
-  "permissions": ["core:default", "dialog:allow-open"]
-}

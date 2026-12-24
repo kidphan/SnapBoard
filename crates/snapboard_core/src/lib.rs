@@ -1,4 +1,4 @@
-//! Loi SnapBoard. Khong biet gi ve Tauri hay Win32, nen kiem thu duoc doc lap.
+//! Loi SnapBoard. Khong biet gi ve Win32, nen kiem thu duoc doc lap.
 
 pub mod picture;
 pub mod settings;

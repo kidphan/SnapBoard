@@ -62,5 +62,11 @@ try:
     app.press(BOARD, 2); app.wait_window(SETTINGS); time.sleep(0.4); line("Mo Cai dat", app.memory())
     app.keys("Alt+F4"); app.wait_gone(SETTINGS); time.sleep(2.5)
     line("Nam yen tro lai", app.memory())
+    for lot in (1, 2):
+        for _ in range(25):
+            form.say("len_truoc"); app.keys("Ctrl+Alt+F9"); app.wait_window(CAPTURE)
+            until(lambda: user.GetForegroundWindow() == app.window(CAPTURE), "lop chup nhan ban phim")
+            app.keys("Esc"); app.wait_gone(CAPTURE)
+        time.sleep(0.6); line(f"Sau them {25 * lot} lan mo lop chup", app.memory(), "hai lan do phai gan bang nhau")
 finally:
     app.stop(); form.stop()

@@ -27,8 +27,8 @@ def chup(svg, co, dich, tam):
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 def main():
-    (GOC / "ui/assets/logo.svg").write_text(logo(), encoding="utf8")
-    (GOC / "ui/assets/dau.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{dau("currentColor")}</svg>', encoding="utf8")
+    (GOC / "app/icons/logo.svg").write_text(logo(), encoding="utf8")
+    (GOC / "app/icons/dau.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{dau("currentColor")}</svg>', encoding="utf8")
     icons = GOC / "app/icons"
     icons.mkdir(parents=True, exist_ok=True)
     co = [16, 20, 24, 32, 40, 48, 64, 128, 256]

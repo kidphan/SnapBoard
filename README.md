@@ -1,6 +1,6 @@
 # SnapBoard
 
-App Windows chụp màn hình, ghi chú lên ảnh và nhớ những gì đã copy. Viết bằng Rust (Tauri 2), giao diện HTML/CSS/JS thuần.
+App Windows chụp màn hình, ghi chú lên ảnh và nhớ những gì đã copy. Viết bằng Rust, giao diện gọi thẳng Win32 nên chỉ có một file exe khoảng 4,5 MB và dùng vài MB RAM.
 
 ## Dùng
 
@@ -33,13 +33,14 @@ Chi tiết đồng bộ: `docs/dong_bo.md`.
 
 ## Phát triển
 
-Cần Rust toolchain GNU (đã ghim trong `rust-toolchain.toml`), Node 22 trở lên để chạy bộ kiểm.
+Cần Rust toolchain GNU (đã ghim trong `rust-toolchain.toml`) và Python 3.11 trở lên để chạy bộ kiểm (không cần cài thêm gói nào).
 
 ```powershell
 cargo test --workspace                                   # test loi va app
 powershell -ExecutionPolicy Bypass -File scripts/dong_goi.ps1   # build vao dist\SnapBoard, tao loi tat
-node scripts/kiem/luong_chinh.mjs dist/SnapBoard/snapboard.exe <thu_muc_tam>
-node scripts/kiem/man_phu.mjs dist/SnapBoard/snapboard.exe <thu_muc_tam>
+python scripts/kiem/luong_chinh.py target/release/snapboard.exe <thu_muc_tam>
+python scripts/kiem/man_phu.py target/release/snapboard.exe <thu_muc_tam>
+python scripts/kiem/do_bo_nho.py target/release/snapboard.exe <thu_muc_tam>
 ```
 
-Hai bộ kiểm cuối mở app thật, bấm phím và chuột giả trên màn hình trong khoảng 15 giây mỗi bộ. Đừng động vào máy lúc đó. Dữ liệu thử nằm riêng trong thư mục tạm, không đụng dữ liệu thật.
+Ba bộ cuối mở app thật, bấm phím và chuột giả trên màn hình, mỗi bộ 15 đến 30 giây, phải chạy lần lượt. Đừng động vào máy lúc đó. Dữ liệu thử nằm riêng trong thư mục tạm, không đụng dữ liệu thật.

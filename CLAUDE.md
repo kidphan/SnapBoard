@@ -1,13 +1,24 @@
 # SnapBoard
 
-App khay hệ thống Windows: Tauri 2 + Rust, giao diện Vanilla JS. Đọc `README.md`, `DESIGN.md`, `docs/dong_bo.md` trước khi sửa.
+App khay hệ thống Windows: Rust, giao diện Win32 thuần, không WebView. Đọc `README.md`, `DESIGN.md`, `docs/dong_bo.md` trước khi sửa.
+
+## Mục tiêu bộ nhớ, không được làm hỏng
+
+Vừa mở khoảng 1,5 MB RAM riêng, dùng một lúc rồi nằm yên 3 đến 4 MB, đang ghi chú trên màn 4K khoảng 2,5 MB (ảnh nhiều chi tiết 14 MB). Đã đo 225 lần chụp liên tiếp, không tăng dần. Đo lại bằng `scripts/kiem/do_bo_nho.py` sau mỗi thay đổi lớn. Các luật giữ được con số này:
+
+- Không giữ ảnh cả màn hình ở dạng thô. Khung hình luôn là `TileFrame` (ô 128 × 128 đã nén), PNG đọc ghi theo từng dòng.
+- Không có bộ đệm vẽ cỡ cửa sổ. `ui::paint` vẽ từng dải nhỏ của đúng vùng cần vẽ rồi bỏ.
+- Bảng, lớp chụp, Cài đặt tạo lúc mở và huỷ lúc đóng.
+- Hộp chọn thư mục và Thùng rác của Windows kéo theo hàng chục MB thư viện, nên chạy ở tiến trình phụ (`win::run_helper`).
+- Copy ảnh cần tạm một bản thô (4K là 25 MB) để giao cho Windows, xong là trả ngay.
 
 ## Cấu trúc
 
-- `crates/snapboard_core`: kho SQLite, xử lý ảnh, đồng bộ, cài đặt. Không biết Tauri hay Win32, nên test được nhanh.
-- `app/src/win.rs`: mọi lời gọi Win32 (chụp, clipboard, dán, tìm Google Drive).
-- `app/src/state.rs`: nghiệp vụ. `shell.rs`: cửa sổ, phím tắt, khay, luồng nền. `commands.rs`: chỉ gọi lại hai file trên.
-- `ui/`: ba cửa sổ `capture`, `board`, `settings`. `marks.js` vẽ ghi chú cho cả màn hình lẫn file lưu.
+- `crates/snapboard_core`: kho SQLite, khung hình theo ô, PNG, đồng bộ, cài đặt. Không biết Win32, nên test được nhanh.
+- `app/src/win.rs`: chụp, clipboard, dán, Google Drive, tiến trình phụ. `state.rs`: nghiệp vụ, không biết cửa sổ.
+- `shell.rs`: vòng lặp tin nhắn, phím tắt, khay, luồng nền; `on_ui` đưa việc từ luồng khác về luồng giao diện.
+- `canvas.rs`: vẽ hình (tiny-skia) và chữ (GDI). `ui.rs`: nút, ô nhập, menu, cuộn.
+- `capture.rs`, `board.rs`, `settings_window.rs`: ba cửa sổ. `marks.rs`: nét ghi chú, dùng chung cho màn hình và file lưu.
 
 ## Luật riêng tư, không được phá
 
@@ -19,12 +30,14 @@ App khay hệ thống Windows: Tauri 2 + Rust, giao diện Vanilla JS. Đọc `R
 ## Bẫy đã gặp
 
 - `RegisterHotKey` với PrtSc báo thành công kể cả khi Snipping Tool giữ phím. Phải xem registry, xem `win::print_screen_taken`.
-- `ui/` nhúng vào exe: sửa xong phải build lại, và phải thoát app trước vì Windows khoá file.
-- Exe cần `WebView2Loader.dll` nằm cạnh.
-- Cảnh báo linker `.rsrc merge failure: multiple non-default manifests` không ảnh hưởng: đã kiểm app nhận đúng 3840x2160 ở tỉ lệ 150%.
-- Tiến trình GPU của WebView2 giữ 400-650 MB bộ nhớ riêng sau khi chụp màn 4K (RAM đang chiếm khoảng 135 MB), không tăng dần. Đã thử `MemoryUsageTargetLevel` thấp và canvas CPU: không bớt, canvas CPU còn rớt khung hình.
+- Bộ gõ tiếng Việt của Windows nuốt phím một chữ cái (tới app là mã `E5`). Cửa sổ và nút phải tắt bộ gõ bằng `ImmAssociateContext`; chỉ ô nhập mới để.
+- `DrawTextW` với chuỗi rỗng làm sập app. Luôn vẽ chữ qua `Canvas::text`.
+- Chú thích nổi (tooltip) thay hàm xử lý của nút, nên không nhận diện nút bằng `GWLP_WNDPROC`. Nút gửi lệnh bằng `PostMessage`, vì lệnh có thể huỷ luôn cửa sổ chứa nút.
+- Không giữ `RefCell::borrow` khi gọi hàm Win32 có gửi tin nhắn (SetFocus, DestroyWindow, SetWindowText…): Windows gọi ngược lại ngay.
+- Sập không để lại dòng nào (mã `C000041D`): chạy bản debug dưới `gdb` có sẵn trong WinLibs rồi gõ `bt`.
+- Cảnh báo linker `.rsrc merge failure: multiple non-default manifests` không ảnh hưởng: đã đọc lại exe, manifest bên trong đúng là của mình.
 - Chạy từ phiên Claude thì ghi vào `%LOCALAPPDATA%` và HKCU là bản riêng của app Claude. Luôn đặt `SNAPBOARD_HOME` khi chạy thử; biến này cũng tắt tự tìm Drive và tắt mở cùng Windows.
 
 ## Kiểm thử
 
-`cargo test --workspace`, rồi `scripts/kiem/luong_chinh.mjs` và `man_phu.mjs` trên bản phát hành. Hai bộ này chiếm màn hình và phím nên không chạy cùng lúc. Bộ kiểm dùng `Ctrl+Alt+F9` thay cho PrtSc.
+`cargo test --release --workspace -- --include-ignored`, rồi `luong_chinh.py`, `man_phu.py`, `do_bo_nho.py` trong `scripts/kiem` trên bản phát hành. Ba bộ này chiếm màn hình và phím nên chạy lần lượt. Bộ kiểm dùng `Ctrl+Alt+F9/F10/F11`, chạy được cả khi SnapBoard của người dùng đang mở; vài dòng chữ thử sẽ lọt vào lịch sử clipboard của bản đó.
