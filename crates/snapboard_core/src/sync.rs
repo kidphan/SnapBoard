@@ -192,7 +192,7 @@ pub fn safe_relative(file: &str) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::picture::{Frame, Rect};
+    use crate::picture::{Small, write_small};
     use crate::settings::Settings;
     use tempfile::TempDir;
 
@@ -247,9 +247,10 @@ mod tests {
     }
 
     fn png(shade: u8) -> Vec<u8> {
-        Frame { width: 2, height: 2, bgra: vec![shade; 16] }
-            .crop_png(Rect { x: 0, y: 0, width: 2, height: 2 })
-            .unwrap()
+        let mut out = Vec::new();
+        let pixel = u32::from_le_bytes([shade, shade, shade, 255]);
+        write_small(&mut out, &Small { width: 2, height: 2, pixels: vec![pixel; 4] }).unwrap();
+        out
     }
 
     fn snippet(content: &str, at: i64, deleted_at: Option<i64>) -> Snippet {

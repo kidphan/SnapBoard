@@ -2,6 +2,8 @@
 
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
+use std::fs::File;
+use std::io::BufWriter;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -88,13 +90,23 @@ impl Settings {
 
 /// Ghi ra file tam roi doi ten, de mat dien hay Drive doc giua chung khong thay file do dang.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
+    write_atomic_with(path, |file| Ok(std::io::Write::write_all(file, bytes)?))
+}
+
+pub fn write_atomic_with(path: &Path, write: impl FnOnce(&mut BufWriter<File>) -> Result<()>) -> Result<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
     let mut name = path.file_name().unwrap_or_default().to_owned();
     name.push(".tmp");
     let temp = path.with_file_name(name);
-    std::fs::write(&temp, bytes)?;
+    let mut file = BufWriter::new(File::create(&temp)?);
+    if let Err(error) = write(&mut file).and_then(|()| Ok(std::io::Write::flush(&mut file)?)) {
+        drop(file);
+        let _ = std::fs::remove_file(&temp);
+        return Err(error);
+    }
+    drop(file);
     std::fs::rename(&temp, path)?;
     Ok(())
 }
