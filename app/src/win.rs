@@ -1,23 +1,25 @@
-//! Moi cuoc goi Win32 nam o day: chup man hinh, clipboard, dan vao app cu, tim o Google Drive.
+//! Moi cuoc goi he thong khong dinh toi giao dien: chup man hinh, clipboard, dan vao app cu, thu muc, tien trinh phu.
 
-use anyhow::{Context, Result, bail};
-use snapboard_core::picture::Frame;
+use crate::canvas::Area;
+use anyhow::{Context, Result, bail, ensure};
+use snapboard_core::picture::{PngSource, dib_size, dib_to_frame, png_into_dib};
+use snapboard_core::tiles::TileFrame;
 use std::ffi::c_void;
-use std::path::PathBuf;
+use std::io::{Cursor, Read};
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
-use std::sync::mpsc::Sender;
 use std::time::Duration;
-use windows::Win32::Foundation::{CloseHandle, HANDLE, HGLOBAL, HWND, LPARAM, LRESULT, WPARAM};
+use windows::Win32::Foundation::{CloseHandle, HANDLE, HGLOBAL, HWND, POINT};
 use windows::Win32::Graphics::Gdi::{
-    BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BitBlt, CAPTUREBLT, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS,
-    DeleteDC, DeleteObject, GetDC, HGDIOBJ, ReleaseDC, SRCCOPY, SelectObject,
+    BITMAPINFO, BITMAPINFOHEADER, BitBlt, CAPTUREBLT, CreateCompatibleBitmap, CreateCompatibleDC, DIB_RGB_COLORS,
+    DeleteDC, DeleteObject, GetDC, GetDIBits, GetMonitorInfoW, HBITMAP, MONITOR_DEFAULTTONEAREST, MONITORINFO,
+    MonitorFromPoint, ReleaseDC, SRCCOPY, SelectObject,
 };
 use windows::Win32::Storage::FileSystem::{GetLogicalDrives, GetVolumeInformationW};
 use windows::Win32::System::DataExchange::{
-    AddClipboardFormatListener, CloseClipboard, EmptyClipboard, GetClipboardData, GetClipboardOwner,
-    IsClipboardFormatAvailable, OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
+    CloseClipboard, EmptyClipboard, GetClipboardData, GetClipboardOwner, IsClipboardFormatAvailable, OpenClipboard,
+    RegisterClipboardFormatW, SetClipboardData,
 };
-use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock};
 use windows::Win32::System::Ole::{CF_DIB, CF_HDROP, CF_UNICODETEXT};
 use windows::Win32::System::Threading::{
@@ -29,53 +31,77 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::Shell::{DROPFILES, DragQueryFileW, HDROP};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DispatchMessageW, GetForegroundWindow, GetMessageW,
-    GetWindowThreadProcessId, HWND_MESSAGE, MSG, RegisterClassW, SetForegroundWindow, WINDOW_EX_STYLE,
-    WINDOW_STYLE, WM_CLIPBOARDUPDATE, WNDCLASSW,
+    GetCursorPos, GetForegroundWindow, GetWindowThreadProcessId, SetForegroundWindow,
 };
 use windows::core::{PCWSTR, PWSTR, w};
 
 // ---- Man hinh ----
 
-/// Toa do diem anh that cua man hinh, khong theo ti le phong.
-pub fn grab(left: i32, top: i32, width: i32, height: i32) -> Result<Frame> {
-    let info = BITMAPINFO {
-        bmiHeader: BITMAPINFOHEADER {
-            biSize: size_of::<BITMAPINFOHEADER>() as u32,
-            biWidth: width,
-            biHeight: -height,
-            biPlanes: 1,
-            biBitCount: 32,
-            biCompression: BI_RGB.0,
-            ..Default::default()
-        },
-        ..Default::default()
-    };
+pub struct Screen {
+    pub all: Area,
+    /// Phan khong bi thanh tac vu che.
+    pub work: Area,
+    pub cursor: (i32, i32),
+}
+
+/// Man hinh dang chua con tro, toa do diem anh that.
+pub fn cursor_screen() -> Screen {
+    unsafe {
+        let mut cursor = POINT::default();
+        let _ = GetCursorPos(&mut cursor);
+        let mut info = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+        let _ = GetMonitorInfoW(MonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST), &mut info);
+        Screen { all: info.rcMonitor.into(), work: info.rcWork.into(), cursor: (cursor.x, cursor.y) }
+    }
+}
+
+/// Chup mot lan cho ca khung de hinh khong bi rach, roi lay ra tung dai va nen ngay.
+pub fn grab(area: Area) -> Result<TileFrame> {
     unsafe {
         let screen = GetDC(None);
         let memory = CreateCompatibleDC(Some(screen));
-        let mut bits: *mut c_void = std::ptr::null_mut();
-        let result = CreateDIBSection(Some(memory), &info, DIB_RGB_COLORS, &mut bits, None, 0)
-            .context("Không đủ bộ nhớ để chụp màn hình")
-            .and_then(|bitmap| {
-                let old = SelectObject(memory, HGDIOBJ(bitmap.0));
-                let copied =
-                    BitBlt(memory, 0, 0, width, height, Some(screen), left, top, SRCCOPY | CAPTUREBLT);
-                let mut bgra = vec![0u8; width as usize * height as usize * 4];
-                if copied.is_ok() {
-                    std::ptr::copy_nonoverlapping(bits.cast::<u8>(), bgra.as_mut_ptr(), bgra.len());
-                }
-                SelectObject(memory, old);
-                let _ = DeleteObject(HGDIOBJ(bitmap.0));
-                copied.context("Windows không cho chụp màn hình lúc này")?;
-                // GDI de kenh alpha tuy y; anh chup luon duc.
-                bgra.as_chunks_mut::<4>().0.iter_mut().for_each(|px| px[3] = 255);
-                Ok(Frame { width: width as u32, height: height as u32, bgra })
-            });
+        let bitmap = CreateCompatibleBitmap(screen, area.w, area.h);
+        let old = SelectObject(memory, bitmap.into());
+        let copied = BitBlt(memory, 0, 0, area.w, area.h, Some(screen), area.x, area.y, SRCCOPY | CAPTUREBLT);
+        SelectObject(memory, old);
+        let shared = bitmap.0 as isize;
+        let frame = copied.context("Windows không cho chụp màn hình lúc này").and_then(|()| {
+            TileFrame::build(area.w as u32, area.h as u32, |top, out| read_lines(shared, area.h, top as i32, area.w, out))
+        });
+        let _ = DeleteObject(bitmap.into());
         let _ = DeleteDC(memory);
         ReleaseDC(None, screen);
-        result
+        frame
     }
+}
+
+fn read_lines(bitmap: isize, height: i32, top: i32, width: i32, out: &mut [u32]) -> Result<()> {
+    let rows = out.len() as i32 / width;
+    // GDI danh so dong tu duoi len.
+    let header = BITMAPINFOHEADER {
+        biSize: size_of::<BITMAPINFOHEADER>() as u32,
+        biWidth: width,
+        biHeight: height,
+        biPlanes: 1,
+        biBitCount: 32,
+        ..Default::default()
+    };
+    let mut info = BITMAPINFO { bmiHeader: header, ..Default::default() };
+    let copied = unsafe {
+        let dc = CreateCompatibleDC(None);
+        let (bitmap, start) = (HBITMAP(bitmap as *mut c_void), (height - top - rows) as u32);
+        let bits = Some(out.as_mut_ptr().cast::<c_void>());
+        let copied = GetDIBits(dc, bitmap, start, rows as u32, bits, &mut info, DIB_RGB_COLORS);
+        let _ = DeleteDC(dc);
+        copied
+    };
+    ensure!(copied == rows, "Không đủ bộ nhớ để chụp màn hình");
+    let width = width as usize;
+    let (upper, lower) = out.split_at_mut(rows as usize / 2 * width);
+    for (a, b) in upper.chunks_exact_mut(width).zip(lower.rchunks_exact_mut(width)) {
+        a.swap_with_slice(b);
+    }
+    Ok(())
 }
 
 // ---- Clipboard ----
@@ -127,7 +153,8 @@ impl OpenedClipboard {
         unsafe { IsClipboardFormatAvailable(format) }.is_ok()
     }
 
-    fn read(&self, format: u32, max: usize) -> Option<Vec<u8>> {
+    /// Cho xem thang vung nho cua clipboard, khong chep ra ban rieng.
+    fn view<T>(&self, format: u32, max: usize, look: impl FnOnce(&[u8]) -> T) -> Option<T> {
         unsafe {
             let handle = HGLOBAL(GetClipboardData(format).ok()?.0);
             let size = GlobalSize(handle);
@@ -138,25 +165,50 @@ impl OpenedClipboard {
             if source.is_null() {
                 return None;
             }
-            let bytes = std::slice::from_raw_parts(source.cast::<u8>(), size).to_vec();
+            let result = look(std::slice::from_raw_parts(source.cast::<u8>(), size));
             drop(GlobalUnlock(handle));
-            Some(bytes)
+            Some(result)
         }
     }
 
+    fn read(&self, format: u32, max: usize) -> Option<Vec<u8>> {
+        self.view(format, max, <[u8]>::to_vec)
+    }
+
     fn write(&self, format: u32, bytes: &[u8]) -> Result<()> {
-        unsafe {
-            let handle = GlobalAlloc(GMEM_MOVEABLE, bytes.len().max(1))?;
-            let target = GlobalLock(handle);
-            if target.is_null() {
-                bail!("Không đủ bộ nhớ cho clipboard");
-            }
-            std::ptr::copy_nonoverlapping(bytes.as_ptr(), target.cast::<u8>(), bytes.len());
-            drop(GlobalUnlock(handle));
-            // Thanh cong thi Windows giu vung nho nay, khong duoc giai phong.
-            SetClipboardData(format, Some(HANDLE(handle.0)))?;
+        self.give(format, Handover::new(bytes.len(), |target| {
+            target.copy_from_slice(bytes);
             Ok(())
+        })?)
+    }
+
+    fn give(&self, format: u32, memory: Handover) -> Result<()> {
+        // Thanh cong thi Windows giu vung nho nay, khong duoc giai phong.
+        unsafe { SetClipboardData(format, Some(HANDLE(memory.0.0)))? };
+        std::mem::forget(memory);
+        Ok(())
+    }
+}
+
+/// Vung nho se giao cho clipboard; chua giao duoc thi tu giai phong.
+struct Handover(HGLOBAL);
+
+impl Handover {
+    fn new(size: usize, fill: impl FnOnce(&mut [u8]) -> Result<()>) -> Result<Self> {
+        unsafe {
+            let memory = Self(GlobalAlloc(GMEM_MOVEABLE, size.max(1)).context("Không đủ bộ nhớ cho clipboard")?);
+            let target = GlobalLock(memory.0);
+            ensure!(!target.is_null(), "Không đủ bộ nhớ cho clipboard");
+            let filled = fill(std::slice::from_raw_parts_mut(target.cast::<u8>(), size));
+            drop(GlobalUnlock(memory.0));
+            filled.map(|()| memory)
         }
+    }
+}
+
+impl Drop for Handover {
+    fn drop(&mut self) {
+        let _ = unsafe { windows::Win32::Foundation::GlobalFree(Some(self.0)) };
     }
 }
 
@@ -169,7 +221,7 @@ impl Drop for OpenedClipboard {
 pub enum Copied {
     Text { text: String, html: Option<Vec<u8>>, rtf: Option<Vec<u8>> },
     Png(Vec<u8>),
-    Dib(Vec<u8>),
+    Picture(TileFrame),
     Files(Vec<String>),
 }
 
@@ -202,7 +254,8 @@ pub fn read_clipboard() -> Result<Option<Copied>> {
     if let Some(png) = board.read(f.png, MAX_IMAGE) {
         return Ok(Some(Copied::Png(png)));
     }
-    Ok(board.read(CF_DIB.0 as u32, MAX_IMAGE).map(Copied::Dib))
+    // Nen ngay tu vung nho cua clipboard: anh 4K tho nang 33 MB, khong chep them ban nao.
+    board.view(CF_DIB.0 as u32, MAX_IMAGE, dib_to_frame).transpose().map(|frame| frame.map(Copied::Picture))
 }
 
 fn cut_at_zero(mut bytes: Vec<u8>) -> Vec<u8> {
@@ -248,9 +301,25 @@ pub fn write_text(text: &str, html: Option<&[u8]>, rtf: Option<&[u8]>) -> Result
     replace_clipboard(&items)
 }
 
-pub fn write_png(png: &[u8]) -> Result<()> {
-    let dib = snapboard_core::picture::png_to_dib(png)?;
-    replace_clipboard(&[(formats().png, png.to_vec()), (CF_DIB.0 as u32, dib)])
+/// Dat ca file PNG lan DIB, vi moi phan mem doc mot kieu.
+pub fn write_png(path: &Path) -> Result<()> {
+    let mut file = std::fs::File::open(path).context("Không thấy file ảnh trong thư mục lưu")?;
+    let size = file.metadata()?.len() as usize;
+    let mut picture = None;
+    let png = Handover::new(size, |target| {
+        file.read_exact(target)?;
+        let source = PngSource::open(Cursor::new(&*target))?;
+        let size = dib_size(source.width, source.height);
+        picture = Some(Handover::new(size, |out| png_into_dib(source, out))?);
+        Ok(())
+    })?;
+    let board = OpenedClipboard::open()?;
+    unsafe { EmptyClipboard()? };
+    board.give(formats().png, png)?;
+    if let Some(picture) = picture {
+        board.give(CF_DIB.0 as u32, picture)?;
+    }
+    board.write(formats().own, &[1])
 }
 
 pub fn write_files(files: &[String]) -> Result<()> {
@@ -263,41 +332,6 @@ pub fn write_files(files: &[String]) -> Result<()> {
     }
     bytes.extend([0, 0]);
     replace_clipboard(&[(CF_HDROP.0 as u32, bytes)])
-}
-
-/// Bao qua `signal` moi khi clipboard doi. Chay tren luong rieng, song het doi app.
-pub fn watch_clipboard(signal: Sender<()>) {
-    static SIGNAL: OnceLock<Sender<()>> = OnceLock::new();
-    unsafe extern "system" fn handle(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
-        if message == WM_CLIPBOARDUPDATE {
-            if let Some(signal) = SIGNAL.get() {
-                let _ = signal.send(());
-            }
-            return LRESULT(0);
-        }
-        unsafe { DefWindowProcW(window, message, w, l) }
-    }
-    if SIGNAL.set(signal).is_err() {
-        return;
-    }
-    std::thread::spawn(|| unsafe {
-        let name = w!("SnapBoardClipboard");
-        let instance = GetModuleHandleW(None).unwrap_or_default().into();
-        let class = WNDCLASSW { lpfnWndProc: Some(handle), hInstance: instance, lpszClassName: name, ..Default::default() };
-        RegisterClassW(&class);
-        let window = CreateWindowExW(
-            WINDOW_EX_STYLE(0), name, PCWSTR::null(), WINDOW_STYLE(0), 0, 0, 0, 0, Some(HWND_MESSAGE), None,
-            Some(instance), None,
-        );
-        let Ok(window) = window else { return };
-        if AddClipboardFormatListener(window).is_err() {
-            return;
-        }
-        let mut message = MSG::default();
-        while GetMessageW(&mut message, None, 0, 0).as_bool() {
-            DispatchMessageW(&message);
-        }
-    });
 }
 
 // ---- App dang dung va dan ----
@@ -378,6 +412,80 @@ pub fn print_screen_taken() -> bool {
         .open_subkey(r"Control Panel\Keyboard")
         .and_then(|k| k.get_value::<u32, _>("PrintScreenKeyForSnippingEnabled"))
         .map_or(true, |v| v != 0)
+}
+
+// ---- Tien trinh phu ----
+
+/// Thung rac va hop chon thu muc keo theo ca vo Windows (hang chuc MB thu vien) va khong bao gio nha ra.
+/// Cho chung chay o mot tien trinh rieng roi thoat, de app nam o khay van nho.
+pub const TRASH: &str = "--thung-rac";
+pub const PICK_FOLDER: &str = "--chon-thu-muc";
+
+pub fn recycle(path: &Path) -> Result<()> {
+    let status = std::process::Command::new(std::env::current_exe()?).arg(TRASH).arg(path).status()?;
+    ensure!(status.success(), "Không đưa được ảnh vào Thùng rác");
+    Ok(())
+}
+
+/// None: nguoi dung bam Huy.
+pub fn pick_folder(owner: isize, title: &str, start: &Path) -> Result<Option<PathBuf>> {
+    let mut command = std::process::Command::new(std::env::current_exe()?);
+    let output = command.arg(PICK_FOLDER).arg(owner.to_string()).arg(title).arg(start).output()?;
+    ensure!(output.status.success(), "Không mở được hộp chọn thư mục");
+    let folder = String::from_utf8(output.stdout)?;
+    Ok((!folder.is_empty()).then(|| PathBuf::from(folder)))
+}
+
+/// Phan chay ben trong tien trinh phu. None: day la lan chay binh thuong.
+pub fn run_helper() -> Option<Result<()>> {
+    let mut arguments = std::env::args_os().skip(1);
+    match arguments.next()?.to_str()? {
+        TRASH => Some(arguments.next().context("thieu duong dan").and_then(|path| Ok(trash::delete(path)?))),
+        PICK_FOLDER => {
+            let mut text = || arguments.next().unwrap_or_default().to_string_lossy().into_owned();
+            let (owner, title, start) = (text().parse().unwrap_or(0), text(), text());
+            Some(unsafe { show_folder_dialog(owner, &title, &start) }.map(|folder| print!("{folder}")))
+        }
+        _ => None,
+    }
+}
+
+unsafe fn show_folder_dialog(owner: isize, title: &str, start: &str) -> Result<String> {
+    use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx};
+    use windows::Win32::UI::Shell::{
+        FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, FileOpenDialog, IFileOpenDialog, IShellItem, SHCreateItemFromParsingName,
+        SIGDN_FILESYSPATH,
+    };
+    use windows::core::HSTRING;
+    unsafe {
+        CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
+        let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
+        dialog.SetOptions(FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM)?;
+        dialog.SetTitle(&HSTRING::from(title))?;
+        if let Ok(folder) = SHCreateItemFromParsingName::<_, _, IShellItem>(&HSTRING::from(start), None) {
+            dialog.SetFolder(&folder)?;
+        }
+        // Bam Huy cung la mot ma loi; coi nhu khong chon gi.
+        if dialog.Show(Some(HWND(owner as *mut c_void))).is_err() {
+            return Ok(String::new());
+        }
+        let name = dialog.GetResult()?.GetDisplayName(SIGDN_FILESYSPATH)?;
+        let folder = name.to_string();
+        windows::Win32::System::Com::CoTaskMemFree(Some(name.0.cast()));
+        Ok(folder?)
+    }
+}
+
+/// (Anh, du lieu app) cua nguoi dung.
+pub fn user_folders() -> Result<(PathBuf, PathBuf)> {
+    use windows::Win32::UI::Shell::{FOLDERID_LocalAppData, FOLDERID_Pictures, KF_FLAG_DEFAULT, SHGetKnownFolderPath};
+    let find = |id| unsafe {
+        let name = SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, None)?;
+        let folder = name.to_string();
+        windows::Win32::System::Com::CoTaskMemFree(Some(name.0.cast()));
+        anyhow::Ok(PathBuf::from(folder?))
+    };
+    Ok((find(&FOLDERID_Pictures)?, find(&FOLDERID_LocalAppData)?))
 }
 
 // ---- Google Drive ----

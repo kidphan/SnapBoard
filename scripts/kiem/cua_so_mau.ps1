@@ -43,6 +43,13 @@ function Run([string]$line) {
     'clipboard' { if ($cb::ContainsImage()) { $i = $cb::GetImage(); "anh $($i.Width)x$($i.Height) $($i.GetPixel(2, 2).ToArgb())" } elseif ($cb::ContainsText()) { "chu $($cb::GetText())" } else { 'khac' } }
     'len_truoc' { [Win]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [Win]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero); [void][Win]::SetForegroundWindow($form.Handle); $form.Activate(); [void]$box.Focus(); "$([Win]::GetForegroundWindow() -eq $form.Handle)" }
     'dang_truoc' { "$([Win]::GetForegroundWindow() -eq $form.Handle)" }
+    'nen_nhieu' { # Mot phan ba man hinh la nhieu ngau nhien: kho nen hon ca anh chup that
+      $w = $form.Width; $h = $form.Height; $b = New-Object System.Drawing.Bitmap $w, $h, ([System.Drawing.Imaging.PixelFormat]::Format32bppRgb)
+      $r = New-Object System.Drawing.Rectangle 0, ([int]($h / 3)), $w, ([int]($h / 3))
+      $g = [System.Drawing.Graphics]::FromImage($b); $g.Clear([System.Drawing.Color]::White)
+      $d = $b.LockBits($r, 'WriteOnly', $b.PixelFormat); $n = New-Object byte[] ($d.Stride * $d.Height); (New-Object Random 1).NextBytes($n)
+      [System.Runtime.InteropServices.Marshal]::Copy($n, 0, $d.Scan0, $n.Length); $b.UnlockBits($d)
+      $form.BackgroundImage = $b; $form.Refresh(); 'ok' }
     'thoat' { $form.Close(); 'ok' }
   }
 }
