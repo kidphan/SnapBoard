@@ -1,5 +1,7 @@
 # SnapBoard
 
+**Tiếng Việt** | [English](README.en.md)
+
 App Windows chụp màn hình, ghi chú lên ảnh và nhớ những gì đã copy. Viết bằng Rust, giao diện gọi thẳng Win32 nên chỉ có một file exe khoảng 4,5 MB và dùng vài MB RAM.
 
 ## Cài
@@ -52,7 +54,7 @@ python scripts/kiem/man_phu.py target/release/snapboard.exe <thu_muc_tam>
 python scripts/kiem/do_bo_nho.py target/release/snapboard.exe <thu_muc_tam>
 ```
 
-Ba bộ cuối mở app thật, bấm phím và chuột giả trên màn hình, mỗi bộ 15 đến 30 giây, phải chạy lần lượt. Đừng động vào máy lúc đó. Dữ liệu thử nằm riêng trong thư mục tạm, không đụng dữ liệu thật.
+Ba bộ cuối mở app thật, bấm phím và chuột giả trên màn hình, mỗi bộ 15 đến 30 giây, phải chạy lần lượt. Đừng động vào máy lúc đó. Dữ liệu thử nằm riêng trong thư mục tạm. Nếu SnapBoard của bạn đang mở, vài dòng chữ thử sẽ lọt vào lịch sử clipboard của nó, nên thoát app trước khi chạy.
 
 ## Đóng góp
 

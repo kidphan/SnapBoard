@@ -2,6 +2,8 @@
 
 App khay hệ thống Windows: Rust, giao diện Win32 thuần, không WebView. Đọc `README.md`, `DESIGN.md`, `docs/dong_bo.md` trước khi sửa.
 
+Repo công khai, giấy phép MIT: không đưa email, đường dẫn máy cá nhân hay dữ liệu thật vào mã, test và commit. Sửa `README.md` thì sửa cả `README.en.md`.
+
 ## Mục tiêu bộ nhớ, không được làm hỏng
 
 Vừa mở khoảng 1,5 MB RAM riêng, dùng một lúc rồi nằm yên 2,5 đến 4 MB, đang ghi chú trên màn 4K khoảng 2,5 MB (ảnh nhiều chi tiết 14 MB). Đã đo 225 lần chụp liên tiếp, không tăng dần. Đo lại bằng `scripts/kiem/do_bo_nho.py` sau mỗi thay đổi lớn. Các luật giữ được con số này:
