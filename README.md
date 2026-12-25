@@ -6,16 +6,23 @@ App Windows chụp màn hình, ghi chú lên ảnh và nhớ những gì đã co
 
 ## Cài
 
-Chưa có bản dựng sẵn để tải, cần tự build từ mã nguồn:
+1. Tải file `SnapBoard_…_win_x64.zip` ở mục [Releases](https://github.com/kidphan/SnapBoard/releases/latest).
+2. Giải nén vào một thư mục cố định rồi mở `snapboard.exe`. Không cần cài thêm gì.
+
+File exe chưa được ký số nên lần đầu mở, Windows có thể hiện "Windows protected your PC". Muốn chạy thì bấm More info > Run anyway. Mã SHA-256 để đối chiếu file tải về nằm cạnh file zip.
+
+Đã chạy thử trên Windows 11, chưa thử trên Windows 10.
+
+### Tự build từ mã nguồn
 
 1. Cài [Rust](https://rustup.rs) và một bộ MinGW-w64 có `gcc`, `windres` trong `PATH`, ví dụ `winget install BrechtSanders.WinLibs.POSIX.UCRT`.
 2. Tải mã nguồn rồi chạy `powershell -ExecutionPolicy Bypass -File scripts/dong_goi.ps1`.
 
-Script đặt app vào `dist\SnapBoard` và tạo lối tắt `SnapBoard.lnk` ở thư mục gốc. Đã chạy thử trên Windows 11, chưa thử trên Windows 10.
+Script đặt app vào `dist\SnapBoard` và tạo lối tắt `SnapBoard.lnk` ở thư mục gốc.
 
 ## Dùng
 
-Mở `SnapBoard.lnk`. App nằm ở khay hệ thống cạnh đồng hồ.
+Mở `snapboard.exe` (tự build thì mở `SnapBoard.lnk`). App nằm ở khay hệ thống cạnh đồng hồ.
 
 | Phím | Việc |
 | --- | --- |
@@ -44,7 +51,7 @@ Chi tiết đồng bộ: `docs/dong_bo.md`.
 
 ## Phát triển
 
-Cần bộ công cụ như mục Cài (toolchain Rust GNU đã ghim trong `rust-toolchain.toml`, rustup tự tải), thêm Python 3.11 trở lên để chạy bộ kiểm (không cần cài thêm gói nào).
+Cần bộ công cụ như mục "Tự build từ mã nguồn" (toolchain Rust GNU đã ghim trong `rust-toolchain.toml`, rustup tự tải), thêm Python 3.11 trở lên để chạy bộ kiểm (không cần cài thêm gói nào).
 
 ```powershell
 cargo test --workspace                                   # test loi va app
@@ -52,9 +59,10 @@ powershell -ExecutionPolicy Bypass -File scripts/dong_goi.ps1   # build vao dist
 python scripts/kiem/luong_chinh.py target/release/snapboard.exe <thu_muc_tam>
 python scripts/kiem/man_phu.py target/release/snapboard.exe <thu_muc_tam>
 python scripts/kiem/do_bo_nho.py target/release/snapboard.exe <thu_muc_tam>
+python scripts/phat_hanh.py                              # tao file zip phat hanh trong dist\phat_hanh
 ```
 
-Ba bộ cuối mở app thật, bấm phím và chuột giả trên màn hình, mỗi bộ 15 đến 30 giây, phải chạy lần lượt. Đừng động vào máy lúc đó. Dữ liệu thử nằm riêng trong thư mục tạm. Nếu SnapBoard của bạn đang mở, vài dòng chữ thử sẽ lọt vào lịch sử clipboard của nó, nên thoát app trước khi chạy.
+Ba bộ trong `scripts/kiem` mở app thật, bấm phím và chuột giả trên màn hình, mỗi bộ 15 đến 30 giây, phải chạy lần lượt. Đừng động vào máy lúc đó. Dữ liệu thử nằm riêng trong thư mục tạm. Nếu SnapBoard của bạn đang mở, vài dòng chữ thử sẽ lọt vào lịch sử clipboard của nó, nên thoát app trước khi chạy.
 
 ## Đóng góp
 
@@ -62,4 +70,4 @@ Mọi người đều có thể dùng, sửa và phát triển tiếp. Báo lỗ
 
 ## Giấy phép
 
-[MIT](LICENSE). Các thư viện Rust đi kèm giữ giấy phép riêng của chúng (MIT, Apache-2.0, BSD, Zlib, Unicode-3.0). Ai phát hành file exe thì kèm theo thông báo bản quyền của các thư viện đó.
+[MIT](LICENSE). Các thư viện Rust đi kèm giữ giấy phép riêng của chúng (MIT, Apache-2.0, BSD, Zlib, Unicode-3.0). File zip phát hành có kèm thông báo bản quyền của chúng (`THIRD_PARTY_LICENSES.txt`); ai tự phát hành file exe cũng cần kèm theo.

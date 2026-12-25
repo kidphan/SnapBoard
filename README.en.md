@@ -8,16 +8,23 @@ The app's interface is in Vietnamese only for now. The labels you need are given
 
 ## Install
 
-There is no prebuilt download yet, so you build it from source:
+1. Download `SnapBoard_…_win_x64.zip` from [Releases](https://github.com/kidphan/SnapBoard/releases/latest).
+2. Unzip it into a permanent folder and open `snapboard.exe`. Nothing else to install.
+
+The exe is not code-signed, so Windows may show "Windows protected your PC" the first time. To run it anyway, choose More info > Run anyway. A SHA-256 checksum for the download is next to the zip.
+
+Tested on Windows 11, not on Windows 10.
+
+### Build from source
 
 1. Install [Rust](https://rustup.rs) and a MinGW-w64 toolchain with `gcc` and `windres` on your `PATH`, for example `winget install BrechtSanders.WinLibs.POSIX.UCRT`.
 2. Get the source, then run `powershell -ExecutionPolicy Bypass -File scripts/dong_goi.ps1`.
 
-The script puts the app in `dist\SnapBoard` and creates a `SnapBoard.lnk` shortcut in the project root. It has been tested on Windows 11, not on Windows 10.
+The script puts the app in `dist\SnapBoard` and creates a `SnapBoard.lnk` shortcut in the project root.
 
 ## Use
 
-Open `SnapBoard.lnk`. The app sits in the system tray next to the clock.
+Open `snapboard.exe` (or `SnapBoard.lnk` if you built it yourself). The app sits in the system tray next to the clock.
 
 | Keys | Action |
 | --- | --- |
@@ -48,7 +55,7 @@ Clipboard content that a password manager marks as private is skipped.
 
 ## Develop
 
-You need the tools from the Install section (`rust-toolchain.toml` pins the GNU Rust toolchain and rustup downloads it for you), plus Python 3.11 or later for the end-to-end checks (no extra packages).
+You need the tools from "Build from source" (`rust-toolchain.toml` pins the GNU Rust toolchain and rustup downloads it for you), plus Python 3.11 or later for the end-to-end checks (no extra packages).
 
 ```powershell
 cargo test --workspace                                   # core and app tests
@@ -56,9 +63,10 @@ powershell -ExecutionPolicy Bypass -File scripts/dong_goi.ps1   # build into dis
 python scripts/kiem/luong_chinh.py target/release/snapboard.exe <temp_folder>
 python scripts/kiem/man_phu.py target/release/snapboard.exe <temp_folder>
 python scripts/kiem/do_bo_nho.py target/release/snapboard.exe <temp_folder>
+python scripts/phat_hanh.py                              # create the release zip in dist\phat_hanh
 ```
 
-The last three open the real app and send fake key presses and mouse moves to your screen. Each takes 15 to 30 seconds. Run them one at a time and leave the PC alone while they run. Test data stays in the temporary folder. If your own SnapBoard is running, a few lines of test text will end up in its clipboard history, so exit it first.
+The three in `scripts/kiem` open the real app and send fake key presses and mouse moves to your screen. Each takes 15 to 30 seconds. Run them one at a time and leave the PC alone while they run. Test data stays in the temporary folder. If your own SnapBoard is running, a few lines of test text will end up in its clipboard history, so exit it first.
 
 | Path | Contents |
 | --- | --- |
@@ -79,4 +87,4 @@ Everyone is welcome to use, change and build on SnapBoard. Open an issue for bug
 
 ## License
 
-[MIT](LICENSE). The bundled Rust libraries keep their own licenses (MIT, Apache-2.0, BSD, Zlib, Unicode-3.0). If you distribute the exe, include those libraries' copyright notices.
+[MIT](LICENSE). The bundled Rust libraries keep their own licenses (MIT, Apache-2.0, BSD, Zlib, Unicode-3.0). The release zip includes their copyright notices (`THIRD_PARTY_LICENSES.txt`); include them too if you distribute your own build.
