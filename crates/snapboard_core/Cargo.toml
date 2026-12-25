@@ -2,6 +2,8 @@
 name = "snapboard_core"
 version = "0.1.0"
 edition = "2024"
+license = "MIT"
+repository = "https://github.com/kidphan/SnapBoard"
 description = "Loi SnapBoard: kho du lieu, anh clipboard, dong bo"
 
 [dependencies]
